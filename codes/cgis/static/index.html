@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cgis</title>
+<meta name="cgis-token" content="{{TOKEN}}">
+<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================================================== toolbar -->
+  <header id="toolbar">
+    <div class="brand">cgis</div>
+    <button id="btn-add-cat" title="Add a catalogue (.pf, .yaml, QuakeML, .txt/.csv)">＋ Catalogue</button>
+    <button id="btn-add-sta" title="Add stations (StationXML, .pf)">＋ Stations</button>
+    <span class="sep"></span>
+    <div class="seg" id="seg-color" title="Event colour (C)">
+      <button data-v="depth" class="on">Depth</button>
+      <button data-v="time">Time</button>
+    </div>
+    <span class="sep"></span>
+    <button id="btn-measure" class="tool" title="Measure distances (D)">📏 Distance</button>
+    <button id="btn-section" class="tool" title="New cross-section (X)">✂ Section</button>
+    <button id="btn-lasso" class="tool" title="Lasso selection (L)">◌ Lasso</button>
+    <button id="btn-object" class="tool" title="Draw objects on the map: volcano, fumarole, borehole, station… (O)">✚ Object</button>
+    <button id="btn-save" title="Save a map figure (S)">💾 Save figure</button>
+    <span class="sep"></span>
+    <div class="dropdown">
+      <button id="btn-session">Session ▾</button>
+      <div class="menu" id="menu-session">
+        <button data-act="save">Save session…</button>
+        <button data-act="open">Open session…</button>
+        <button data-act="new">New session (clear)</button>
+      </div>
+    </div>
+    <span class="grow"></span>
+    <span id="session-name" class="muted"></span>
+    <button id="btn-help" title="Help and shortcuts (?)">?</button>
+  </header>
+
+  <div id="main">
+    <!-- =================================================== sidebar -->
+    <aside id="sidebar">
+      <section class="box">
+        <h3>Layers</h3>
+        <div id="layer-list"><div class="empty">No data loaded.<br>Use ＋ Catalogue / ＋ Stations.</div></div>
+      </section>
+
+      <section class="box">
+        <h3>Style</h3>
+        <div class="row"><label>Colour map</label>
+          <select id="st-cmap"></select>
+          <label class="chk" title="Reverse the colour map"><input type="checkbox" id="st-rev"> rev.</label>
+        </div>
+        <div class="row"><label>Range</label>
+          <input type="text" id="st-vmin" class="num" placeholder="auto">
+          <span>→</span>
+          <input type="text" id="st-vmax" class="num" placeholder="auto">
+          <button id="st-auto" class="small" title="Automatic range">auto</button>
+        </div>
+        <div class="row"><label class="chk" title="The automatic range uses only the events left by the filters (e.g. a plot box)">
+          <input type="checkbox" id="st-fit"> fit the range to the filtered events</label>
+        </div>
+        <div class="row"><label title="Radius (px) at the reference magnitude">Base size</label>
+          <input type="range" id="st-size" min="1" max="15" step="0.5" value="4"><span id="st-size-v" class="val">4</span>
+        </div>
+        <div class="row"><label title="Growth factor of the radius per magnitude unit">Growth</label>
+          <input type="range" id="st-growth" min="1" max="3" step="0.05" value="1.8"><span id="st-growth-v" class="val">1.8</span>
+        </div>
+        <div class="row"><label title="Reference magnitude of the base size">Ref. M</label>
+          <input type="text" id="st-mref" class="num" value="1">
+          <label title="Radius (px) of events without magnitude">no M</label>
+          <input type="text" id="st-nomag" class="num" value="4">
+        </div>
+        <div class="row"><label>Opacity</label>
+          <input type="range" id="st-opacity" min="0.1" max="1" step="0.05" value="0.85"><span id="st-opacity-v" class="val">0.85</span>
+        </div>
+        <div class="row"><label>Beachball</label>
+          <select id="st-bbtype">
+            <option value="deviatoric">deviatoric</option>
+            <option value="dc">double couple</option>
+            <option value="full">full</option>
+          </select>
+          <label class="chk"><input type="checkbox" id="st-bb" checked> show</label>
+        </div>
+        <div class="row"><label>Beachball size</label>
+          <input type="range" id="st-bbscale" min="0.5" max="4" step="0.1" value="1.6"><span id="st-bbscale-v" class="val">1.6</span>
+        </div>
+        <div class="row"><label title="Events outside the time window">Outside window</label>
+          <select id="st-outside">
+            <option value="hide">hide</option>
+            <option value="grey">grey</option>
+          </select>
+        </div>
+        <div class="row"><label title="Alternative colouring (optional)">Colour by</label>
+          <select id="st-attr">
+            <option value="">depth / time</option>
+            <option value="cluster">cluster</option>
+            <option value="faulting">faulting style (MT)</option>
+            <option value="clvd">% CLVD (MT)</option>
+            <option value="iso">% ISO (MT)</option>
+            <option value="tag">tag…</option>
+          </select>
+        </div>
+        <div class="row" id="row-tagkey" style="display:none"><label>Tag key</label>
+          <input type="text" id="st-tagkey" placeholder="e.g. cluster">
+        </div>
+      </section>
+
+      <section class="box">
+        <h3>Filters</h3>
+        <div class="row"><label>Magnitude</label>
+          <input type="text" id="f-magmin" class="num" placeholder="min">
+          <span>→</span>
+          <input type="text" id="f-magmax" class="num" placeholder="max">
+        </div>
+        <div class="row"><label>Depth (km)</label>
+          <input type="text" id="f-depmin" class="num" placeholder="min">
+          <span>→</span>
+          <input type="text" id="f-depmax" class="num" placeholder="max">
+        </div>
+        <div class="row" title="Origin time (UTC). Partial dates are accepted: 2024, 2024-05, 2024-05-12 13:30; the end includes the whole period (to 2024 = to the end of 2024).">
+          <label>Time (UTC)</label>
+          <input type="text" id="f-tmin" class="time" placeholder="from, e.g. 2024-05-12">
+        </div>
+        <div class="row" title="Origin time (UTC). Partial dates are accepted: 2024, 2024-05, 2024-05-12 13:30; the end includes the whole period (to 2024 = to the end of 2024).">
+          <label class="right">→</label>
+          <input type="text" id="f-tmax" class="time" placeholder="to (included)">
+          <button id="f-twin" class="small icon" title="Use the time window of the slider">⇤⇥</button>
+        </div>
+        <div class="row"><label class="chk"><input type="checkbox" id="f-nomag" checked> include events without magnitude</label></div>
+        <div class="row" id="row-lasso"><span id="f-lasso-info" class="muted">Lasso: none</span>
+          <button id="f-lasso-clear" class="small" disabled>remove</button>
+        </div>
+        <div class="row" id="row-box" style="display:none"><span id="f-box-info" class="muted"></span>
+          <button id="f-box-clear" class="small">remove</button>
+        </div>
+        <div class="row">
+          <button id="f-reset" class="small">reset filters</button>
+          <button id="f-export" class="small" title="Save the visible events as a new catalogue">export visible events…</button>
+        </div>
+        <div id="counts" class="muted"></div>
+      </section>
+    </aside>
+
+    <!-- ======================================================= map -->
+    <div id="center">
+      <div id="map-wrap">
+        <div id="map"></div>
+        <div id="legend" class="map-overlay"></div>
+        <div id="mode-hint" class="map-overlay"></div>
+        <div id="measure-box" class="map-overlay"></div>
+        <div id="obj-panel" class="map-overlay"></div>
+        <button id="sidebar-toggle" class="map-overlay" title="Show/hide the side panel">◀</button>
+      </div>
+
+      <div id="splitter" title="Drag to resize"></div>
+
+      <!-- ================================================ bottom panel -->
+      <div id="bottom">
+        <div id="tabs">
+          <button data-tab="td" class="on">Time–Depth</button>
+          <button data-tab="tm">Time–Magnitude</button>
+          <button data-tab="cum">Cumulative</button>
+          <button data-tab="fmd">Gutenberg–Richter</button>
+          <button data-tab="pt">P/T axes</button>
+          <button data-tab="sec">Sections</button>
+          <span class="grow"></span>
+          <button id="btn-plot-select" class="small" title="Draw a box on the plot to keep only its events (B)">▭ Select box</button>
+          <button id="btn-plot-export" class="small" title="Save the current plot">💾 Save plot</button>
+          <button id="btn-panel-toggle" class="small" title="Collapse/expand the panel">▾</button>
+        </div>
+        <div id="box-bar" style="display:none"></div>
+        <div id="tab-body">
+          <div class="tab-pane on" data-pane="td"><div class="plot" id="plot-td"></div></div>
+          <div class="tab-pane" data-pane="tm"><div class="plot" id="plot-tm"></div></div>
+          <div class="tab-pane" data-pane="cum"><div class="plot" id="plot-cum"></div></div>
+          <div class="tab-pane" data-pane="fmd">
+            <div class="plot" id="plot-fmd"></div>
+            <div class="side">
+              <div class="row"><label>Δ bin</label><input type="text" id="fmd-bin" class="num" value="0.1"></div>
+              <div class="row"><label>Mc</label>
+                <select id="fmd-mcmode"><option value="maxc">max curvature</option><option value="manual">manual</option></select>
+              </div>
+              <div class="row"><label>corr.</label><input type="text" id="fmd-corr" class="num" value="0.2"></div>
+              <div class="row"><label>manual Mc</label><input type="text" id="fmd-mc" class="num" placeholder="—"></div>
+              <div id="fmd-info" class="info"></div>
+            </div>
+          </div>
+          <div class="tab-pane" data-pane="pt">
+            <div class="plot square" id="plot-pt"></div>
+            <div class="side">
+              <div class="row"><label class="chk"><input type="checkbox" id="pt-p" checked> P</label>
+                <label class="chk"><input type="checkbox" id="pt-t" checked> T</label>
+                <label class="chk"><input type="checkbox" id="pt-b"> B</label></div>
+              <div class="row"><label>Colour</label>
+                <select id="pt-color"><option value="auto">depth / time</option><option value="fixed">P blue / T red</option></select></div>
+              <div class="row"><label class="chk"><input type="checkbox" id="pt-mean" checked> mean axis</label></div>
+              <div class="row"><label class="chk"><input type="checkbox" id="pt-density"> density</label></div>
+              <div id="pt-info" class="info"></div>
+            </div>
+          </div>
+          <div class="tab-pane" data-pane="sec">
+            <div class="plot" id="plot-sec"><canvas id="sec-overlay"></canvas></div>
+            <div class="side" id="sec-side">
+              <div class="row"><select id="sec-select"></select></div>
+              <div class="row"><label>Width (km)</label>
+                <input type="text" id="sec-width" class="num" value="2"></div>
+              <div class="row"><input type="range" id="sec-width-r" min="0.1" max="20" step="0.1" value="2"></div>
+              <div class="row"><label>Depth (km)</label>
+                <input type="text" id="sec-zmin" class="num" placeholder="auto">
+                <span>→</span>
+                <input type="text" id="sec-zmax" class="num" placeholder="auto"></div>
+              <div class="row"><label class="chk"><input type="checkbox" id="sec-true"> true scale</label></div>
+              <div class="row"><label class="chk"><input type="checkbox" id="sec-bb" checked> beachball</label></div>
+              <div class="row"><label class="chk"><input type="checkbox" id="sec-topo" checked> topography</label></div>
+              <div class="row"><label class="chk"><input type="checkbox" id="sec-sta" checked> stations</label></div>
+              <div class="row">
+                <button id="sec-rename" class="small">rename</button>
+                <button id="sec-delete" class="small">delete</button>
+              </div>
+              <div class="row"><button id="sec-events" class="small">export events…</button></div>
+              <div id="sec-info" class="info"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- time slider -->
+        <div id="timebar">
+          <select id="tb-mode" title="Time window mode">
+            <option value="all">All</option>
+            <option value="window">Moving window</option>
+            <option value="cumulative">Cumulative</option>
+          </select>
+          <button id="tb-play" title="Play / pause (space)" disabled>▶</button>
+          <select id="tb-speed" title="Animation speed">
+            <option value="0.25">×0.25</option>
+            <option value="0.5">×0.5</option>
+            <option value="1" selected>×1</option>
+            <option value="2">×2</option>
+            <option value="4">×4</option>
+          </select>
+          <label class="chk" title="Loop"><input type="checkbox" id="tb-loop"> ⟲</label>
+          <input type="text" id="tb-t0" class="time" disabled>
+          <div id="tb-slider" class="disabled">
+            <div class="track"></div>
+            <div class="range"></div>
+            <div class="handle h0"></div>
+            <div class="handle h1"></div>
+          </div>
+          <input type="text" id="tb-t1" class="time" disabled>
+          <label title="Highlight recent events (cumulative mode), days" id="tb-recent-l">recent
+            <input type="text" id="tb-recent" class="num" placeholder="auto"></label>
+          <span id="tb-count" class="muted"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+<div id="toasts"></div>
+<div id="modal-root"></div>
+<div id="busy"><div class="spinner"></div><div id="busy-msg"></div></div>
+
+<script src="/static/vendor/leaflet/leaflet.js"></script>
+<script src="/vendor/plotly.min.js"></script>
+<script>
+  if (typeof Plotly === 'undefined') {
+    document.write('<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"><\/script>');
+  }
+</script>
+<script src="/static/js/util.js"></script>
+<script src="/static/js/colors.js"></script>
+<script src="/static/js/data.js"></script>
+<script src="/static/js/maplayer.js"></script>
+<script src="/static/js/tools.js"></script>
+<script src="/static/js/objects.js"></script>
+<script src="/static/js/plots.js"></script>
+<script src="/static/js/sections.js"></script>
+<script src="/static/js/timebar.js"></script>
+<script src="/static/js/ui.js"></script>
+<script src="/static/js/session.js"></script>
+<script src="/static/js/main.js"></script>
+</body>
+</html>
