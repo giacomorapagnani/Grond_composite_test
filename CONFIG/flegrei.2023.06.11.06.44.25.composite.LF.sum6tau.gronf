@@ -1,6 +1,7 @@
 %YAML 1.1
 # Composite Grond Config:
 # reference event: lat,lon from VT best, source parameters from VLP
+# TEST CONFIG: normalised resonator STF. Needs the grond_composite_mw venv
 
 # VT
 # (68% intervals source parameters, location and O.T.)
@@ -9,30 +10,13 @@
   # td.near: 0.09-0.12 Hz
   # fd.near: 0.09-0.12  Hz
 
-# TEST CONFIG: normalised resonator STF. Needs the grond_composite_mw venv
-# (grond_composite_0 does not know the new stf_config fields).
-# Copy of flegrei.2023.06.11.06.44.25.composite.LF.std.gronf; the only
-# changes are marked [CHANGED]:
-#  1. name_template: new run name, the existing LF_std run is not overwritten.
-#  2. VLP STF: stf_config instead of stf_type: ResonatorSTF.
-#     - normalization: sum -> sum of the STF weights = 1, so the magnitude
-#       is the static (final) moment, as for the VT half-sinusoid STF.
-#       Before, the weights were raw and the VLP Mw depended on f, tau and
-#       the GF sampling (about 0.96 too low).
-#     - cutoff: 6 / taper: 1 -> STF exact up to 5 tau, then a cosine taper
-#       down to zero at 6 tau, instead of the hard cut at 3 tau (spike in
-#       the synthetics, resonance too wide, tau biased high).
-#  3. VLP magnitude range raised by 1 (1..4 -> 2..5): with sum the VLP Mw
-#     is 0.91-0.98 higher than in the old runs.
-# Everything else (data, targets, VT, other ranges, sampler) is unchanged.
-
 --- !grond.Config
 rundir_template: runs/${problem_name}.grun
 dataset_config: !grond.DatasetConfig
-  stations_path: '../META_DATA/stations_flegrei_INGV_final.pf'
+  stations_path: '../META_DATA/stations_flegrei_INGV_final_corrected.pf'
   events_path: '../CAT/catalogue_flegrei_VLP.pf'
   waveform_paths: ['../DATA/${event_name}']
-  responses_stationxml_paths: ['../META_DATA/stations_flegrei_INGV_final.xml']
+  responses_stationxml_paths: ['../META_DATA/stations_flegrei_INGV_final_corrected.xml']
   extend_incomplete: true
   #picks_paths: ['../MARKERS/${event_name}']
   blacklist_paths: ['../BLACKLIST_VLP/${event_name}.black']
@@ -86,8 +70,7 @@ target_groups:
     autoshift_penalty_max: 0.2
     
 problem_config: !grond.CompositeProblemConfig
-  # [CHANGED] 1. new run name (runs/cmt_composite_LF_sum6tau_<event>.grun)
-  name_template: cmt_composite_LF_sum6tau_${event_name}
+  name_template: cmt_composite_LF_std_stfsum_${event_name}
   norm_exponent: 2
   subproblem_configs:
 
@@ -114,8 +97,6 @@ problem_config: !grond.CompositeProblemConfig
     name: vlp
     distance_min: 100.0
     mt_type: full
-    # [CHANGED] 2. was: stf_type: ResonatorSTF  (= normalization: none,
-    # cutoff: 3, taper: 0, the historical STF)
     stf_config: !grond.ResonatorSTFConfig
       normalization: sum
       cutoff: 6.0
@@ -125,8 +106,7 @@ problem_config: !grond.CompositeProblemConfig
       depth: 3000 .. 4500
       duration: 1. .. 40.
       east_shift: -6000 .. 6000
-      # [CHANGED] 3. was: 1. .. 4.
-      magnitude: 2. .. 5.
+      magnitude: 1. .. 5.
       north_shift: -4000 .. 4000
       rmdd: -1.5708 .. 1.5708
       rmed: -1 .. 1
