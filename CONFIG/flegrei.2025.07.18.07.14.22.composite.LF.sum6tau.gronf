@@ -4,7 +4,7 @@
 # TEST CONFIG: normalised resonator STF. Needs the grond_composite_mw venv
 
 # VT
-# (68% intervals source parameters, location and O.T.)
+# (90% intervals source parameters, location and O.T.)
 
 # VLP (same as in main article)
   # td.near: 0.09-0.12 Hz
@@ -83,18 +83,18 @@ problem_config: !grond.CompositeProblemConfig
     # Needs grond with mt_random enforce_bounds (venv grond_composite_mw).
     mt_random: enforce_bounds
     ranges:
-      depth: 2769.8367 .. 4074.6386
+      depth: 2488.2907 .. 4512.7329
       duration: 0.1 .. 0.1
-      east_shift: 5.4416507 .. 2633.3605
-      magnitude: 3.329739 .. 3.5058503
-      north_shift: -729.13097 .. 3110.3218
-      rmdd: -0.77232346 .. -0.13467046
-      rmed: -0.31373438 .. 0.71702353
-      rmee: 0.25173707 .. 0.7245453
-      rmnd: -0.42872017 .. 0.58851063
-      rmne: -0.40385109 .. 0.173649
-      rmnn: -0.30608988 .. 0.23332634
-      time: '-0.20760089 .. 0.60148395 | add'
+      east_shift: -1318.1319 .. 3618.6883
+      magnitude: 3.269613 .. 3.571268
+      north_shift: -3228.0874 .. 3624.3722
+      rmdd: -0.86856184 .. 0.22477044
+      rmed: -0.69690679 .. 0.82717863
+      rmee: -0.0037101611 .. 0.81383039
+      rmnd: -0.68079158 .. 0.74193661
+      rmne: -0.54474408 .. 0.36255741
+      rmnn: -0.56641877 .. 0.41502393
+      time: '-0.7859338 .. 0.79447996 | add'
 
   - !grond.CMTSubProblemConfig
     name: vlp
