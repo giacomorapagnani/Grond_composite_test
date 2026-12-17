@@ -70,7 +70,7 @@ target_groups:
     autoshift_penalty_max: 0.2
     
 problem_config: !grond.CompositeProblemConfig
-  name_template: cmt_composite_LF_std_stfsum_${event_name}
+  name_template: cmt_composite_LF_sum6tau_${event_name}
   norm_exponent: 2
   subproblem_configs:
 
