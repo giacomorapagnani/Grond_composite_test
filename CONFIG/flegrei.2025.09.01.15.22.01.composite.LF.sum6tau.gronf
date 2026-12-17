@@ -78,7 +78,10 @@ problem_config: !grond.CompositeProblemConfig
     name: vt
     distance_min: 100.0
     mt_type: deviatoric
-    mt_random: uniform
+    # enforce_bounds: the rm.. ranges (16-84% percentiles of the HF VT inversion)
+    # are hard constraints, also after the normalisation to unit moment.
+    # Needs grond with mt_random enforce_bounds (venv grond_composite_mw).
+    mt_random: enforce_bounds
     ranges:
       depth: 1255.4068 .. 2149.589
       duration: 0.1 .. 0.1
